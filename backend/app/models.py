@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, HttpUrl, model_validator
 
@@ -50,3 +50,19 @@ class SummarizeResponse(BaseModel):
     title: str
     markdown: str
     summary: SiteSummary
+
+
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=4000)
+
+
+class ArticleChatRequest(BaseModel):
+    url: HttpUrl
+    message: str = Field(min_length=1, max_length=2000)
+    history: list[ChatMessage] = Field(default_factory=list, max_length=24)
+
+
+class ArticleChatResponse(BaseModel):
+    role: Literal["assistant"] = "assistant"
+    content: str

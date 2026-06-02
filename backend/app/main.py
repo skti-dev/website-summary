@@ -5,7 +5,13 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.models import SummarizeRequest, SummarizeResponse
+from app.article_chat import answer_about_article
+from app.models import (
+    ArticleChatRequest,
+    ArticleChatResponse,
+    SummarizeRequest,
+    SummarizeResponse,
+)
 from app.summarizer import summarize_url
 
 load_dotenv()
@@ -61,4 +67,25 @@ def summarize(body: SummarizeRequest) -> SummarizeResponse:
         raise HTTPException(
             status_code=500,
             detail=f"Erro ao gerar resumo: {exc}",
+        ) from exc
+
+
+@app.post("/api/article-chat", response_model=ArticleChatResponse)
+def article_chat(body: ArticleChatRequest) -> ArticleChatResponse:
+    if not os.getenv("OPENAI_API_KEY"):
+        raise HTTPException(
+            status_code=503,
+            detail="OPENAI_API_KEY não configurada no servidor.",
+        )
+
+    url = str(body.url)
+    try:
+        content = answer_about_article(url, body.message.strip(), body.history)
+        return ArticleChatResponse(content=content)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Erro ao responder pergunta: {exc}",
         ) from exc

@@ -1,5 +1,6 @@
 import { FormEvent, useState } from "react";
 import ReactMarkdown from "react-markdown";
+import ArticleChat from "./components/ArticleChat";
 import { summarizeUrl } from "./api";
 import { useHistory } from "./hooks/useHistory";
 import type { HistoryItem } from "./types";
@@ -16,6 +17,7 @@ function formatDate(iso: string) {
 export default function App() {
   const { items, addItem, removeItem, clearAll } = useHistory();
   const [url, setUrl] = useState("");
+  const [activeUrl, setActiveUrl] = useState<string | null>(null);
   const [markdown, setMarkdown] = useState<string | null>(null);
   const [activeTitle, setActiveTitle] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -23,6 +25,7 @@ export default function App() {
 
   const loadFromHistory = (item: HistoryItem) => {
     setUrl(item.url);
+    setActiveUrl(item.url);
     setMarkdown(item.markdown);
     setActiveTitle(item.title);
     setError(null);
@@ -42,6 +45,7 @@ export default function App() {
       const result = await summarizeUrl(trimmed);
       setMarkdown(result.markdown);
       setActiveTitle(result.title);
+      setActiveUrl(result.url);
       addItem({
         url: result.url,
         title: result.title,
@@ -50,6 +54,7 @@ export default function App() {
     } catch (err) {
       setMarkdown(null);
       setActiveTitle(null);
+      setActiveUrl(null);
       setError(err instanceof Error ? err.message : "Erro desconhecido.");
     } finally {
       setLoading(false);
@@ -123,7 +128,9 @@ export default function App() {
             </p>
           )}
           {loading && (
-            <p className="placeholder loading-pulse">Extraindo conteúdo e gerando resumo…</p>
+            <p className="placeholder loading-pulse">
+              Extraindo conteúdo e gerando resumo…
+            </p>
           )}
           {markdown && !loading && (
             <article className="markdown-body">
@@ -134,6 +141,8 @@ export default function App() {
             </article>
           )}
         </section>
+
+        <ArticleChat articleUrl={activeUrl} articleTitle={activeTitle} />
       </main>
     </div>
   );

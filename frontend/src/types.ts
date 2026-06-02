@@ -21,3 +21,15 @@ export interface HistoryItem {
   markdown: string;
   createdAt: string;
 }
+
+export type ChatRole = "user" | "assistant";
+
+export interface ChatMessage {
+  role: ChatRole;
+  content: string;
+}
+
+export interface ArticleChatResponse {
+  role: "assistant";
+  content: string;
+}

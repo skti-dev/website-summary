@@ -5,7 +5,7 @@ Interface simples para colar a URL de um site e receber um resumo gerado por IA 
 ## Estrutura
 
 - `backend/` — FastAPI, extração de texto da página, crew CrewAI
-- `frontend/` — React (Vite), input central, markdown do resumo, histórico no `localStorage`
+- `frontend/` — React (Vite), input central, markdown do resumo, histórico no `localStorage`, chat sobre o artigo
 
 ## Pré-requisitos
 
@@ -49,3 +49,7 @@ Até 3 tentativas automáticas se a validação falhar (`guardrail_max_retries=3
 ## Histórico
 
 Salvo no navegador (`localStorage`, chave `site-summarizer-history`). Clique em um item na barra lateral para reabrir o resumo.
+
+## Perguntas sobre o artigo
+
+Após resumir uma URL, use a seção **Perguntas sobre o artigo** para enviar prompts. A IA responde com base no texto da página (endpoint `POST /api/article-chat`), com histórico de mensagens para evoluir para um chat completo.
