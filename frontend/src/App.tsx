@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import ArticleChat from "./components/ArticleChat";
 import { summarizeUrl } from "./api";
@@ -20,19 +20,43 @@ export default function App() {
   const [activeUrl, setActiveUrl] = useState<string | null>(null);
   const [markdown, setMarkdown] = useState<string | null>(null);
   const [activeTitle, setActiveTitle] = useState<string | null>(null);
+  const [chatSessionKey, setChatSessionKey] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const summarizeAbortRef = useRef<AbortController | null>(null);
+
+  const hasActiveSession = Boolean(activeUrl && markdown);
+
+  const startNewSearch = () => {
+    summarizeAbortRef.current?.abort();
+    setUrl("");
+    setActiveUrl(null);
+    setMarkdown(null);
+    setActiveTitle(null);
+    setChatSessionKey((k) => k + 1);
+    setError(null);
+    setLoading(false);
+  };
+
+  const startNewChat = () => {
+    setChatSessionKey((k) => k + 1);
+  };
 
   const loadFromHistory = (item: HistoryItem) => {
+    summarizeAbortRef.current?.abort();
     setUrl(item.url);
     setActiveUrl(item.url);
     setMarkdown(item.markdown);
     setActiveTitle(item.title);
+    setChatSessionKey((k) => k + 1);
     setError(null);
+    setLoading(false);
   };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (hasActiveSession) return;
+
     setError(null);
     const trimmed = url.trim();
     if (!trimmed) {
@@ -40,24 +64,34 @@ export default function App() {
       return;
     }
 
+    summarizeAbortRef.current?.abort();
+    const controller = new AbortController();
+    summarizeAbortRef.current = controller;
+
+    setActiveUrl(null);
+    setChatSessionKey((k) => k + 1);
     setLoading(true);
+
     try {
-      const result = await summarizeUrl(trimmed);
+      const result = await summarizeUrl(trimmed, controller.signal);
+      if (controller.signal.aborted) return;
+
       setMarkdown(result.markdown);
       setActiveTitle(result.title);
       setActiveUrl(result.url);
+      setUrl(result.url);
       addItem({
         url: result.url,
         title: result.title,
         markdown: result.markdown,
       });
     } catch (err) {
-      setMarkdown(null);
-      setActiveTitle(null);
-      setActiveUrl(null);
+      if (controller.signal.aborted) return;
       setError(err instanceof Error ? err.message : "Erro desconhecido.");
     } finally {
-      setLoading(false);
+      if (summarizeAbortRef.current === controller) {
+        setLoading(false);
+      }
     }
   };
 
@@ -111,12 +145,30 @@ export default function App() {
               placeholder="https://exemplo.com/artigo"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
-              disabled={loading}
-              required
+              disabled={loading || hasActiveSession}
+              readOnly={hasActiveSession}
+              required={!hasActiveSession}
+              aria-readonly={hasActiveSession}
+              title={
+                hasActiveSession
+                  ? "Use “Nova busca” para analisar outro site"
+                  : undefined
+              }
             />
-            <button type="submit" disabled={loading}>
-              {loading ? "Analisando…" : "Resumir"}
-            </button>
+            {hasActiveSession ? (
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={startNewSearch}
+                disabled={loading}
+              >
+                Nova busca
+              </button>
+            ) : (
+              <button type="submit" disabled={loading}>
+                {loading ? "Analisando…" : "Resumir"}
+              </button>
+            )}
           </form>
           {error && <p className="error">{error}</p>}
         </section>
@@ -142,7 +194,12 @@ export default function App() {
           )}
         </section>
 
-        <ArticleChat articleUrl={activeUrl} articleTitle={activeTitle} />
+        <ArticleChat
+          key={chatSessionKey}
+          articleUrl={activeUrl}
+          articleTitle={activeTitle}
+          onNewChat={startNewChat}
+        />
       </main>
     </div>
   );

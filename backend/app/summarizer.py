@@ -5,6 +5,7 @@ from crewai import Agent, Crew, Process, Task
 from crewai.tasks.task_output import TaskOutput
 from pydantic import ValidationError
 
+from app.crew_runtime import CREW_KWARGS
 from app.fetcher import fetch_page_text
 from app.models import SiteSummary, SummarizeResponse
 from app.text_utils import OBJECTIVE_SUMMARY_MAX_LEN, fit_objective_summary
@@ -115,7 +116,7 @@ def summarize_url(url: str) -> SummarizeResponse:
         agents=[researcher],
         tasks=[summarize_task],
         process=Process.sequential,
-        verbose=False,
+        **CREW_KWARGS,
     )
 
     crew.kickoff()

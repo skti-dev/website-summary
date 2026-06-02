@@ -4,6 +4,7 @@ from crewai import Agent, Crew, Process, Task
 from crewai.tasks.task_output import TaskOutput
 from pydantic import BaseModel, Field, ValidationError
 
+from app.crew_runtime import CREW_KWARGS
 from app.fetcher import fetch_page_text
 from app.models import ChatMessage
 
@@ -96,7 +97,7 @@ def answer_about_article(
         agents=[assistant],
         tasks=[answer_task],
         process=Process.sequential,
-        verbose=False,
+        **CREW_KWARGS,
     )
     crew.kickoff()
 

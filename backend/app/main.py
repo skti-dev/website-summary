@@ -2,10 +2,14 @@ import os
 from contextlib import asynccontextmanager
 
 from dotenv import load_dotenv
+
+load_dotenv()
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.article_chat import answer_about_article
+from app.crew_runtime import init_crewai_for_api
 from app.models import (
     ArticleChatRequest,
     ArticleChatResponse,
@@ -14,7 +18,7 @@ from app.models import (
 )
 from app.summarizer import summarize_url
 
-load_dotenv()
+init_crewai_for_api()
 
 
 @asynccontextmanager

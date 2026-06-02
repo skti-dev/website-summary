@@ -6,23 +6,19 @@ import type { ChatMessage } from "../types";
 interface ArticleChatProps {
   articleUrl: string | null;
   articleTitle: string | null;
+  onNewChat: () => void;
 }
 
 export default function ArticleChat({
   articleUrl,
   articleTitle,
+  onNewChat,
 }: ArticleChatProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setMessages([]);
-    setInput("");
-    setError(null);
-  }, [articleUrl]);
 
   useEffect(() => {
     listRef.current?.scrollTo({
@@ -79,16 +75,14 @@ export default function ArticleChat({
               : "Gere um resumo primeiro para habilitar o chat."}
           </p>
         </div>
-        {messages.length > 0 && (
+        {articleUrl && (
           <button
             type="button"
-            className="link-btn"
-            onClick={() => {
-              setMessages([]);
-              setError(null);
-            }}
+            className="btn-secondary btn-secondary--compact"
+            onClick={onNewChat}
+            disabled={loading}
           >
-            Limpar conversa
+            Novo chat
           </button>
         )}
       </header>
