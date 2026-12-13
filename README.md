@@ -1,59 +1,51 @@
-# Resumo de sites (CrewAI + React)
+# Resumo de sites
 
-Interface simples para colar a URL de um site e receber um resumo gerado por IA com **CrewAI** e **guardrails** (validação programática + validação em linguagem natural).
+Cole a URL de uma página e receba um resumo gerado por IA com CrewAI, com validação da saída e chat sobre o artigo.
+
+![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776ab?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=black)
+![TypeScript 5.7](https://img.shields.io/badge/TypeScript-5.7-3178c6?logo=typescript&logoColor=white)
+[![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
+
+[Ver outros projetos no hub](https://skti-dev.github.io/portfolio-vue-3/)
+
+## Sobre
+
+Aplicação web (FastAPI + React) para resumir artigos e tirar dúvidas sobre eles. Roda na sua máquina e precisa de uma chave da [OpenAI](https://platform.openai.com/api-keys) (o uso da API é cobrado na sua conta).
+
+| Facilidade de uso | Status |
+|---|---|
+| Roda com uma chave | Funcional |
 
 ## Funcionalidades
 
-- Resumo estruturado de qualquer página pública a partir da URL (idioma, tópicos, pontos-chave, resumo objetivo e resumo completo em markdown).
-- Guardrails programáticos e em linguagem natural, com novas tentativas automáticas.
-- Histórico de resumos salvo no navegador.
-- Chat com perguntas sobre o conteúdo do artigo resumido.
+- Resumo de uma página HTML a partir da URL: idioma, tópicos, pontos-chave, resumo objetivo (até 150 caracteres) e resumo completo em markdown.
+- Guardrails na saída da IA: validação do JSON contra um schema e regra em linguagem natural para usar só o conteúdo da página, com até 3 novas tentativas.
+- Chat com perguntas sobre o artigo resumido.
+- Histórico dos resumos salvo no navegador (`localStorage`).
 
-## Stack
+A página é baixada sem executar JavaScript, e o texto é cortado em 14 mil caracteres.
 
-- **Backend:** Python, FastAPI, Uvicorn, CrewAI, httpx, BeautifulSoup (lxml), Pydantic
-- **Frontend:** React 19, TypeScript, Vite, react-markdown
-- **LLM:** OpenAI (via CrewAI)
+## Como usar
 
-## Estrutura
+### Rodar localmente
 
-- `backend/` — FastAPI, extração de texto da página, crew CrewAI
-- `frontend/` — React (Vite), input central, markdown do resumo, histórico no `localStorage`, chat sobre o artigo
+Requisitos: Python 3.11 ou mais novo, [Node.js](https://nodejs.org/) 18 ou mais novo e uma chave da OpenAI.
 
-## Pré-requisitos
-
-- Python 3.11+
-- Node.js 18+
-- Chave [OpenAI](https://platform.openai.com/api-keys) (`OPENAI_API_KEY`)
-
-## Backend
+Backend:
 
 ```bash
-cd backend
+git clone https://github.com/skti-dev/website-summary.git
+cd website-summary/backend
 python -m venv .venv
-
-# Windows
-.venv\Scripts\activate
-
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-copy .env.example .env
-# Edite .env e defina OPENAI_API_KEY
-
+cp .env.example .env        # defina OPENAI_API_KEY
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-### Variáveis de ambiente
-
-Definidas em `backend/.env` (modelo em `backend/.env.example`, carregado com `python-dotenv`):
-
-| Variável                 | Obrigatória | Descrição                                                                                                       |
-| ------------------------ | ----------- | --------------------------------------------------------------------------------------------------------------- |
-| `OPENAI_API_KEY`         | Sim         | Chave da OpenAI usada pelo CrewAI. Sem ela, os endpoints `/api/summarize` e `/api/article-chat` retornam erro.   |
-| `CREWAI_TRACING_ENABLED` | Não         | Mantenha `false` para evitar o prompt interativo de traces do CrewAI no terminal. O backend já assume `false` se não estiver definida. |
-| `OPENAI_MODEL_NAME`      | Não         | Modelo usado pelo CrewAI (o exemplo usa `gpt-4o-mini`). Se omitido, vale o padrão do CrewAI.                     |
-| `HOST` / `PORT`          | Não         | Valores de referência (`127.0.0.1` / `8000`). O código não os lê: host e porta são definidos nos parâmetros do `uvicorn`, e o proxy do Vite aponta para `http://127.0.0.1:8000`. |
-
-## Frontend
+Frontend, em outro terminal, a partir da raiz do projeto:
 
 ```bash
 cd frontend
@@ -61,23 +53,55 @@ npm install
 npm run dev
 ```
 
-Abra http://localhost:5173 — o Vite faz proxy de `/api` para o backend.
+Abra http://localhost:5173. O Vite repassa as chamadas `/api` para o backend.
 
-## Guardrails
+| Comando | O que faz |
+|---|---|
+| `uvicorn app.main:app --reload` | API em http://127.0.0.1:8000 (dentro de `backend/`) |
+| `npm run dev` | Interface em http://localhost:5173 (dentro de `frontend/`) |
+| `npm run build` | Checagem de tipos e build do frontend em `frontend/dist` |
+| `npm run preview` | Serve o build para conferência |
 
-1. **Programático** — valida JSON no schema `SiteSummary` (url, idioma, tópicos, pontos-chave, resumo objetivo ≤150 chars, resumo completo).
-2. **LLM** — exige que o resumo use apenas o conteúdo fornecido, sem alucinações.
+O backend foi feito para uso local: ele baixa qualquer URL informada e não tem autenticação, então não o exponha na internet.
 
-Até 3 tentativas automáticas se a validação falhar (`guardrail_max_retries=3`).
+## Configuração
 
-## Histórico
+```bash
+cp .env.example .env   # dentro de backend/
+```
 
-Salvo no navegador (`localStorage`, chave `site-summarizer-history`). Clique em um item na barra lateral para reabrir o resumo.
+| Variável | Obrigatória | Para que serve |
+|---|---|---|
+| `OPENAI_API_KEY` | Sim | Chave usada pelo CrewAI. Sem ela, resumo e chat retornam erro |
+| `OPENAI_MODEL_NAME` | Não | Modelo usado (o exemplo usa `gpt-4o-mini`); se omitido, vale o padrão do CrewAI |
+| `CREWAI_TRACING_ENABLED` | Não | Mantenha `false` para o CrewAI não pedir confirmação no terminal (padrão do backend) |
+| `HOST` / `PORT` | Não | Só referência: o código não lê; host e porta vêm do comando `uvicorn` |
 
-## Perguntas sobre o artigo
+## Stack
 
-Após resumir uma URL, use a seção **Perguntas sobre o artigo** para enviar prompts. A IA responde com base no texto da página (endpoint `POST /api/article-chat`), com histórico de mensagens para evoluir para um chat completo.
+- Python: FastAPI, Uvicorn, CrewAI, httpx, BeautifulSoup (lxml), Pydantic
+- React 19, TypeScript, Vite e react-markdown
+- Modelos da OpenAI via CrewAI
+
+## Estrutura
+
+```
+backend/app/
+├── main.py          # rotas da API
+├── fetcher.py       # download da página e extração do texto
+├── summarizer.py    # agente e guardrails do resumo
+├── article_chat.py  # agente das perguntas sobre o artigo
+└── models.py        # schemas Pydantic
+frontend/src/
+├── components/      # chat sobre o artigo
+├── hooks/           # histórico no navegador
+└── App.tsx          # tela principal
+```
 
 ## Licença
 
-Distribuído sob a licença MIT. Veja [`LICENSE`](LICENSE).
+Código sob a licença MIT. Veja [`LICENSE`](LICENSE).
+
+---
+
+Feito por [Augusto Seabra](https://github.com/skti-dev) · parte do [hub de projetos](https://skti-dev.github.io/portfolio-vue-3/)
