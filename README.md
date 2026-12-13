@@ -2,6 +2,19 @@
 
 Interface simples para colar a URL de um site e receber um resumo gerado por IA com **CrewAI** e **guardrails** (validação programática + validação em linguagem natural).
 
+## Funcionalidades
+
+- Resumo estruturado de qualquer página pública a partir da URL (idioma, tópicos, pontos-chave, resumo objetivo e resumo completo em markdown).
+- Guardrails programáticos e em linguagem natural, com novas tentativas automáticas.
+- Histórico de resumos salvo no navegador.
+- Chat com perguntas sobre o conteúdo do artigo resumido.
+
+## Stack
+
+- **Backend:** Python, FastAPI, Uvicorn, CrewAI, httpx, BeautifulSoup (lxml), Pydantic
+- **Frontend:** React 19, TypeScript, Vite, react-markdown
+- **LLM:** OpenAI (via CrewAI)
+
 ## Estrutura
 
 - `backend/` — FastAPI, extração de texto da página, crew CrewAI
@@ -29,6 +42,17 @@ copy .env.example .env
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
+### Variáveis de ambiente
+
+Definidas em `backend/.env` (modelo em `backend/.env.example`, carregado com `python-dotenv`):
+
+| Variável                 | Obrigatória | Descrição                                                                                                       |
+| ------------------------ | ----------- | --------------------------------------------------------------------------------------------------------------- |
+| `OPENAI_API_KEY`         | Sim         | Chave da OpenAI usada pelo CrewAI. Sem ela, os endpoints `/api/summarize` e `/api/article-chat` retornam erro.   |
+| `CREWAI_TRACING_ENABLED` | Não         | Mantenha `false` para evitar o prompt interativo de traces do CrewAI no terminal. O backend já assume `false` se não estiver definida. |
+| `OPENAI_MODEL_NAME`      | Não         | Modelo usado pelo CrewAI (o exemplo usa `gpt-4o-mini`). Se omitido, vale o padrão do CrewAI.                     |
+| `HOST` / `PORT`          | Não         | Valores de referência (`127.0.0.1` / `8000`). O código não os lê: host e porta são definidos nos parâmetros do `uvicorn`, e o proxy do Vite aponta para `http://127.0.0.1:8000`. |
+
 ## Frontend
 
 ```bash
@@ -53,3 +77,7 @@ Salvo no navegador (`localStorage`, chave `site-summarizer-history`). Clique em 
 ## Perguntas sobre o artigo
 
 Após resumir uma URL, use a seção **Perguntas sobre o artigo** para enviar prompts. A IA responde com base no texto da página (endpoint `POST /api/article-chat`), com histórico de mensagens para evoluir para um chat completo.
+
+## Licença
+
+Distribuído sob a licença MIT. Veja [`LICENSE`](LICENSE).
